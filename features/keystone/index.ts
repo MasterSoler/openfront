@@ -37,7 +37,21 @@ function productionEnv(name: string, developmentFallback: string): string {
   return developmentFallback;
 }
 
-const databaseURL = requiredEnv("DATABASE_URL");
+/** Vercel Supabase integration exposes POSTGRES_*; Openfront also accepts DATABASE_URL. */
+function resolveDatabaseUrl(): string {
+  const url =
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_URL;
+  if (!url) {
+    throw new Error(
+      "DATABASE_URL is required (or POSTGRES_PRISMA_URL / POSTGRES_URL from Vercel Supabase)"
+    );
+  }
+  return url;
+}
+
+const databaseURL = resolveDatabaseUrl();
 const sessionSecret = requiredEnv("SESSION_SECRET");
 if (sessionSecret.length < 32) {
   throw new Error("SESSION_SECRET must be at least 32 characters long");
